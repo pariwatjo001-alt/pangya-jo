@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PangYa Photo v5</title>
+<script src="https://jsdelivr.net"></script>
+<style>
+* { box-sizing: border-box; font-family: sans-serif; }
+body { background: #0f172a; color: #f8fafc; margin: 0; padding: 12px; display: flex; justify-content: center; }
+.box { width: 100%; max-width: 440px; background: #1e293b; padding: 16px; border-radius: 12px; }
+h3 { margin: 0 0 12px 0; text-align: center; color: #38bdf8; }
+.btn-up { display: block; width: 100%; padding: 14px; background: #0284c7; color: #fff; text-align: center; border-radius: 8px; font-weight: bold; cursor: pointer; border: 2px dashed #7dd3fc; margin-bottom: 6px; }
+#st { font-size: 12px; color: #fbbf24; text-align: center; margin-bottom: 10px; }
+#cWrap { display: none; margin-bottom: 10px; background: #000; border-radius: 8px; overflow: hidden; }
+canvas { max-width: 100%; display: block; margin: auto; }
+.guide { font-size: 12px; color: #fff; padding: 6px; text-align: center; background: #0f172a; }
+.row { display: flex; gap: 8px; margin-bottom: 8px; }
+.col { flex: 1; }
+label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 3px; }
+input, select { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; }
+.d-grp { display: flex; gap: 8px; margin-bottom: 8px; }
+.d-btn { flex: 1; padding: 8px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; border-radius: 6px; cursor: pointer; }
+.d-btn.act { background: #0284c7; color: #fff; border-color: #38bdf8; font-weight: bold; }
+.res { background: #0f172a; border: 1px solid #38bdf8; border-radius: 8px; padding: 10px; margin-top: 10px; }
+.r-row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 15px; }
+.r-val { font-size: 18px; font-weight: bold; color: #38bdf8; }
+details { margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px; }
+summary { font-size: 12px; color: #94a3b8; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h3>⛳ PangYa Photo v5</h3>
+  <label for="fIn" class="btn-up">📸 แตะเพื่อแนบรูปแคปหน้าจอ</label>
+  <input type="file" id="fIn" accept="image/*" style="display:none" onchange="onImg(event)">
+  <div id="st">พร้อมใช้งาน (กรอกเลขหรือแนบรูปได้เลย)</div>
+  <div id="cWrap">
+    <div class="guide" id="tGuide">👆 แตะจุดกลางลม และ ปลายลูกศรลม</div>
+    <canvas id="cv"></canvas>
+  </div>
+  <div class="row">
+    <div class="col"><label>ชุดไม้</label><select id="club" onchange="setPre()"><option value="286">286 + 6</option><option value="320">320 + 8</option></select></div>
+    <div class="col"><label>ท่าตี</label><select id="shot" onchange="setPre()"><option value="1w_bs">1W Backspin</option><option value="1w_dunk">1W Dunk</option><option value="2w_bs">2W Backspin</option><option value="3w_bs">3W Backspin</option></select></div>
+  </div>
+  <div class="row">
+    <div class="col"><label>ระยะหลุม (หลา)</label><input type="number" id="dist" step="0.1" value="250" oninput="calc()"></div>
+    <div class="col"><label>ความสูง +/- (m)</label><input type="number" id="h" step="0.01" value="0" oninput="calc()"></div>
+  </div>
+  <div class="row">
+    <div class="col"><label>แรงลม (m)</label><input type="number" id="w" step="1" value="5" oninput="calc()"></div>
+    <div class="col"><label>องศาลม (0-90°)</label><input type="number" id="ang" step="1" value="45" oninput="calc()"></div>
+  </div>
+  <div class="d-grp">
+    <button type="button" class="d-btn act" id="bTail" onclick="setDir(1)">ลมตาม (ลดแรง)</button>
+    <button type="button" class="d-btn" id="bHead" onclick="setDir(-1)">ลมต้าน (เพิ่มแรง)</button>
+  </div>
+  <div class="row">
+    <div class="col"><label>พื้นเอียง (Slope)</label><input type="number" id="slp" step="0.1" value="0" oninput="calc()"></div>
+  </div>
+  <div class="res">
+    <div class="r-row"><span>ระยะตีจริง:</span><span class="r-val"><span id="oP">0.00</span> หลา</span></div>
+    <div class="r-row"><span>ชดเชยลม:</span><span class="r-val"><span id="oW">0.00</span> PB</span></div>
+    <div class="r-row"><span>เล็งรวม (+Slope):</span><span class="r-val"><span id="oT">0.00</span> PB</span></div>
+  </div>
+  <details>
+    <summary>⚙️ ตัวคูณสูตร (HWI / Height / Wind)</summary>
+    <div class="row">
+      <div class="col"><label>HWI</label><input type="number" id="mHwi" step="0.001" value="0.860" oninput="calc()"></div>
+      <div class="col"><label>Height</label><input type="number" id="mH" step="0.01" value="0.78" oninput="calc()"></div>
+    </div>
+    <div class="row">
+      <div class="col"><label>Wind Power</label><input type="number" id="mW" step="0.01" value="0.68" oninput="calc()"></div>
+      <div class="col"><label>Slope Mult</label><input type="number" id="mS" step="0.01" value="0.25" oninput="calc()"></div>
+    </div>
+  </details>
+</div>
+<script>
+let dir = 1, imgObj = null, pts = [];
+const pre = {
+  "286": { "1w_bs":[0.860,0.78,0.68], "1w_dunk":[0.910,0.85,0.72], "2w_bs":[0.780,0.72,0.62], "3w_bs":[0.710,0.68,0.58] },
+  "320": { "1w_bs":[0.940,0.82,0.72], "1w_dunk":[1.020,0.90,0.76], "2w_bs":[0.850,0.76,0.66], "3w_bs":[0.770,0.70,0.60] }
+};
+function setPre() {
+  const v = pre[document.getElementById('club').value][document.getElementById('shot').value];
+  document.getElementById('mHwi').value = v[0];
+  document.getElementById('mH').value = v[1];
+  document.getElementById('mW').value = v[2];
+  calc();
+}
+function setDir(d) {
+  dir = d;
+  document.getElementById('bTail').className = d === 1 ? 'd-btn act' : 'd-btn';
+  document.getElementById('bHead').className = d === -1 ? 'd-btn act' : 'd-btn';
+  calc();
+}
+function calc() {
+  const d = +document.getElementById('dist').value || 0;
+  const h = +document.getElementById('h').value || 0;
+  const w = +document.getElementById('w').value || 0;
+  const a = +document.getElementById('ang').value || 0;
+  const s = +document.getElementById('slp').value || 0;
+  const hwi = +document.getElementById('mHwi').value || 0;
+  const mh = +document.getElementById('mH').value || 0;
+  const mw = +document.getElementById('mW').value || 0;
+  const ms = +document.getElementById('mS').value || 0;
+  const r = a * Math.PI / 180;
+  const p = d + (h * mh) - (w * Math.cos(r) * mw * dir);
+  const wp = w * Math.sin(r) * hwi;
+  document.getElementById('oP').innerText = p.toFixed(2);
+  document.getElementById('oW').innerText = wp.toFixed(2);
+  document.getElementById('oT').innerText = (wp + s * ms).toFixed(2);
+}
+async function onImg(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const st = document.getElementById('st');
+  st.innerText = "⏳ กำลังสแกนตัวเลข...";
+  const im = new Image();
+  im.onload = async () => {
+    imgObj = im; pts = [];
+    const cv = document.getElementById('cv');
+    cv.width = im.width; cv.height = im.height;
+    cv.getContext('2d').drawImage(im, 0, 0);
+    document.getElementById('cWrap').style.display = 'block';
+    try {
+      const res = await Tesseract.recognize(im, 'eng');
+      const txt = res.data.text;
+      const dm = txt.match(/(\d{2,3}(?:\.\d+)?)\s*y/i);
+      if (dm) document.getElementById('dist').value = dm[1];
+      for (let m of txt.matchAll(/([+-]?\d+(?:\.\d+)?)\s*m\b/gi)) {
+        let v = +m[1];
+        if (m[1].includes('+') || m[1].includes('-') || m[1].includes('.')) document.getElementById('h').value = v;
+        else if (v >= 0 && v <= 15) document.getElementById('w').value = Math.round(v);
+      }
+      calc();
+      st.innerText = "✅ อ่านภาพแล้ว! แตะจุดกลางลมและปลายลูกศรบนรูปได้เลย";
+    } catch (err) { st.innerText = "⚠️ สแกนไม่สำเร็จ กรุณากรอกเลขเอง"; }
+  };
+  im.src = URL.createObjectURL(f);
+}
+document.getElementById('cv').onclick = function(e) {
+  if (!imgObj) return;
+  const rc = this.getBoundingClientRect();
+  if (pts.length >= 2) pts = [];
+  pts.push({ x: (e.clientX - rc.left) * (this.width / rc.width), y: (e.clientY - rc.top) * (this.height / rc.height) });
+  const ctx = this.getContext('2d');
+  ctx.drawImage(imgObj, 0, 0);
+  pts.forEach((p, i) => { ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(6, this.width*0.01), 0, 7); ctx.fillStyle = i ? '#22c55e' : '#ef4444'; ctx.fill(); });
+  if (pts.length === 2) {
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = Math.max(3, this.width*0.005); ctx.stroke();
+    const ang = Math.round(Math.atan2(Math.abs(pts[1].x - pts[0].x), Math.abs(pts[1].y - pts[0].y)) * 180 / Math.PI);
+    document.getElementById('ang').value = ang;
+    setDir(pts[1].y <= pts[0].y ? 1 : -1);
+    document.getElementById('tGuide').innerHTML = `✅ วัดได้ <b>${ang}°</b> (${pts[1].y <= pts[0].y ? 'ลมตาม' : 'ลมต้าน'})`;
+  } else {
+    document.getElementById('tGuide').innerHTML = `👆 แตะจุดที่ 2: <b>ปลายลูกศรลม</b>`;
+  }
+};
+calc();
+</script>
+</body>
+</html>
