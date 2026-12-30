@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PangYa 320+8 Shot & Wind HUD</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --card-bg: #162033;
+      --card-border: #26354d;
+      --accent-cyan: #38bdf8;
+      --accent-teal: #2dd4bf;
+      --accent-gold: #fbbf24;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: linear-gradient(180deg, #0b1120 0%, #172554 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: rgba(22, 32, 51, 0.92);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      font-size: 10px;
+      letter-spacing: 1.2px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 2px 0 0;
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid var(--accent-gold);
+      color: var(--accent-gold);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sel-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--text-muted);
+      padding: 10px 4px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .sel-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    .gauge-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--text-muted);
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .gauge-btn.active {
+      border-color: var(--accent-teal);
+      color: var(--accent-teal);
+      background: rgba(45, 212, 191, 0.12);
+    }
+
+    /* HUD Center */
+    .hud-center {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+    }
+
+    .side-box {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .side-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .side-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--accent-cyan);
+    }
+
+    /* Wind Dial */
+    .dial-wrapper {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: radial-gradient(circle, #1e293b 40%, #0f172a 100%);
+      border: 2px solid #334155;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .dial-knob {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: var(--accent-teal);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent-teal);
+      top: -7px;
+      left: calc(50% - 7px);
+      transform-origin: 7px 82px;
+    }
+
+    .power-label { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; }
+    .power-val { font-size: 26px; font-weight: 800; color: #fff; }
+    .wind-deg { font-size: 12px; color: var(--accent-teal); font-weight: 600; }
+
+    /* Inputs */
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .input-box {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+
+    .input-box label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .input-box input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+
+    .rain-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: #1e293b;
+      color: var(--text-main);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .rain-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-content {
+      background: #162033;
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .setting-row input {
+      width: 110px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 8px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .save-btn {
+      width: 100%;
+      padding: 12px;
+      background: var(--accent-teal);
+      color: #0f172a;
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Main HUD -->
+  <div class="card">
+    <div class="header">
+      <div>
+        <div class="subtitle">TOUCH DIAL FOR WIND</div>
+        <div class="title">Shot & Wind HUD</div>
+      </div>
+      <div class="badge-group">
+        <div class="badge" id="maxBadge">MAX 328y</div>
+        <button class="icon-btn" onclick="toggleModal(true)">⚙️</button>
+      </div>
+    </div>
+
+    <!-- Shot Type -->
+    <div class="grid-4" id="shotTypeGroup">
+      <button class="sel-btn active" data-val="DUNK">DUNK</button>
+      <button class="sel-btn" data-val="TOMA">TOMA</button>
+      <button class="sel-btn" data-val="SPIKE">SPIKE</button>
+      <button class="sel-btn" data-val="COBRA">COBRA</button>
+    </div>
+
+    <!-- Club -->
+    <div class="grid-4" id="clubGroup">
+      <button class="sel-btn active" data-val="1W">1W</button>
+      <button class="sel-btn" data-val="2W">2W</button>
+      <button class="sel-btn" data-val="3W">3W</button>
+      <button class="sel-btn" data-val="IRON">IRON</button>
+    </div>
+
+    <!-- Gauge -->
+    <div class="grid-3" id="gaugeGroup">
+      <button class="gauge-btn active" data-val="0">ธรรมดา</button>
+      <button class="gauge-btn" data-val="1">1 เกจ</button>
+      <button class="gauge-btn" data-val="2">2 เกจ</button>
+    </div>
+
+    <!-- Dial & Outputs -->
+    <div class="hud-center">
+      <div class="side-box">
+        <div class="side-label">AIM / DRAG</div>
+        <div class="side-val" id="aimOut">0.00 PB</div>
+      </div>
+
+      <div class="dial-wrapper" id="windDial">
+        <div class="dial-knob" id="dialKnob"></div>
+        <div class="power-label">POWER</div>
+        <div class="power-val" id="powerOut">0.0%</div>
+        <div class="wind-deg" id="degOut">ลม 0°</div>
+      </div>
+
+      <div class="side-box">
+        <div class="side-label">SPIN</div>
+        <div class="side-val" id="spinOut">9</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shot Info -->
+  <div class="card">
+    <div class="subtitle">SHOT INFO</div>
+    <div class="title" style="font-size:15px;">ข้อมูลช็อต (Shot Info)</div>
+
+    <div class="input-grid">
+      <div class="input-box">
+        <label>ระยะ (y)</label>
+        <input type="number" id="distIn" value="250" step="0.1" oninput="calculate()">
+      </div>
+      <div class="input-box">
+        <label>สูง-ต่ำ (m)</label>
+        <input type="number" id="elevIn" value="0" step="0.1" oninput="calculate()">
+      </div>
+      <div class="input-box">
+        <label>ลม (m)</label>
+        <input type="number" id="windIn" value="1" step="1" oninput="calculate()">
+      </div>
+      <div class="input-box">
+        <label>พื้น (%)</label>
+        <input type="number" id="lieIn" value="100" step="1" oninput="calculate()">
+      </div>
+    </div>
+
+    <button class="rain-btn" id="rainBtn" onclick="toggleRain()">🌧️ ฝน: ปิด</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal" id="settingModal">
+  <div class="modal-content">
+    <div class="title" style="margin-bottom:14px;">🏌️ ตั้งค่าตัวละคร (ไม้ 320+8)</div>
+    <div class="setting-row">
+      <span>ระยะไม้ 1 (รวม)</span>
